@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#171815">
+
+<title>Saucy Woods Cabinet Pro 2.0</title>
+
+<link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <h1>SAUCY WOODS</h1>
+    <div class="subtitle">CABINET PRO 2.0</div>
+    <div class="tagline">BUILT DIFFERENT</div>
+  </div>
+
+  <nav class="header-nav">
+    <button onclick="showHome()">Home</button>
+    <button onclick="showProjects()">Projects</button>
+    <button onclick="openDesigner()">Designer</button>
+  </nav>
+</header>
+
+<main id="app">
+
+<section id="dashboard">
+
+  <div class="welcome">
+    <span class="version">VERSION 2.0 • ALPHA 1</span>
+    <h2>Design. Engineer. Build.</h2>
+    <p>Professional cabinetry software built for craftsmen.</p>
+  </div>
+
+  <button class="new-project" onclick="createProject()">
+    <span class="tile-icon">＋</span>
+    <strong>Create New Project</strong>
+    <small>Start designing your next custom build</small>
+  </button>
+
+  <div class="dashboard-grid">
+
+    <button class="tile" onclick="showProjects()">
+      <span class="tile-icon">📁</span>
+      <strong>My Projects</strong>
+      <small>Save and reopen designs</small>
+    </button>
+
+    <button class="tile" onclick="openDesigner()">
+      <span class="tile-icon">📐</span>
+      <strong>Room Designer</strong>
+      <small>Build your kitchen layout</small>
+    </button>
+
+    <button class="tile" onclick="openCabinetLibrary()">
+      <span class="tile-icon">▦</span>
+      <strong>Cabinet Library</strong>
+      <small>Custom cabinet configurations</small>
+    </button>
+
+    <button class="tile" onclick="open3DViewer()">
+      <span class="tile-icon">🧊</span>
+      <strong>3D Viewer</strong>
+      <small>Explore your design</small>
+    </button>
+
+    <button class="tile" onclick="comingSoon('Render Studio')">
+      <span class="tile-icon">📷</span>
+      <strong>Render Studio</strong>
+      <small>Customer presentation images</small>
+      <span class="development">IN DEVELOPMENT</span>
+    </button>
+
+    <button class="tile" onclick="comingSoon('Exploded Assemblies')">
+      <span class="tile-icon">🛠️</span>
+      <strong>Exploded Assemblies</strong>
+      <small>Inspect individual components</small>
+      <span class="development">IN DEVELOPMENT</span>
+    </button>
+
+    <button class="tile" onclick="comingSoon('Shop Drawings')">
+      <span class="tile-icon">📏</span>
+      <strong>Shop Drawings</strong>
+      <small>Dimensioned technical drawings</small>
+      <span class="development">IN DEVELOPMENT</span>
+    </button>
+
+    <button class="tile" onclick="comingSoon('Cut Lists and CNC')">
+      <span class="tile-icon">🪚</span>
+      <strong>Cut Lists & CNC</strong>
+      <small>Production and sheet optimization</small>
+      <span class="development">IN DEVELOPMENT</span>
+    </button>
+
+    <button class="tile" onclick="comingSoon('Project Estimator')">
+      <span class="tile-icon">💲</span>
+      <strong>Project Estimator</strong>
+      <small>Materials, labor and pricing</small>
+      <span class="development">IN DEVELOPMENT</span>
+    </button>
+
+    <button class="tile" onclick="comingSoon('Original Calculators')">
+      <span class="tile-icon">🧮</span>
+      <strong>Original Calculators</strong>
+      <small>Cabinet Pro 1.3 tools</small>
+      <span class="development">PENDING INTEGRATION</span>
+    </button>
+
+  </div>
+
+</section>
+
+<section id="workspace" hidden></section>
+
+</main>
+
+<footer>
+  <strong>SAUCY WOODS LLC</strong>
+  <p>Rooted in Faith. Built with Purpose.</p>
+  <small>Cabinet Pro 2.0 • Alpha 1</small>
+</footer>
+
+<script>
+
+function showHome(){
+  document.getElementById('dashboard').hidden = false;
+  document.getElementById('workspace').hidden = true;
+}
+
+function showWorkspace(html){
+  document.getElementById('dashboard').hidden = true;
+  const workspace = document.getElementById('workspace');
+  workspace.hidden = false;
+  workspace.innerHTML = html;
+}
+
+function comingSoon(name){
+  alert(name + ' is currently in development.');
+}
+
+</script>
+
+<script src="projects.js"></script>
+<script src="cabinets.js"></script>
+<script src="designer.js"></script>
+<script type="module" src="viewer3d.js"></script>
+
+</body>
+</html>
