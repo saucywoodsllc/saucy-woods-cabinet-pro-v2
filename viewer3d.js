@@ -1114,3 +1114,12 @@ function close3DViewer(returnToDesigner=true){
   }
 
 }
+/* CONNECT 3D VIEWER TO APPLICATION */
+
+window.open3DViewer = open3DViewer;
+window.close3DViewer = close3DViewer;
+window.setCameraView = setCameraView;
+window.toggleViewerWalls = toggleViewerWalls;
+window.updateExplosion = updateExplosion;
+window.focusSelectedCabinet = focusSelectedCabinet;
+window.downloadKitchenRender = downloadKitchenRender;
