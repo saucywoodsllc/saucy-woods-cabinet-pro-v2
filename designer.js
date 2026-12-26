@@ -1103,3 +1103,480 @@ function removeRoomOpening(index){
   editRoom();
 
 }
+
+/* =========================================
+   SAUCY WOODS CABINET PRO 2.0
+   ALPHA 2 - WORKSPACE CONTROLS
+   ========================================= */
+
+const alpha2Workspace = {
+  libraryCollapsed: false,
+  propertiesCollapsed: false,
+  category: 'All',
+  fullscreen: false
+};
+
+/* INITIALIZE WORKSPACE */
+
+function initializeAlpha2Workspace(){
+
+  const shell = document.querySelector(
+    '.designer-shell'
+  );
+
+  if(!shell) return;
+
+  const library = shell.querySelector(
+    '.sidebar'
+  );
+
+  const properties = shell.querySelector(
+    '.properties-panel'
+  );
+
+  if(library){
+    alpha2SetupLibrary(library);
+  }
+
+  if(properties){
+    alpha2SetupPanel(
+      properties,
+      'Properties',
+      'properties'
+    );
+  }
+
+  alpha2ApplyPanelState();
+
+}
+
+/* COLLAPSIBLE PANELS */
+
+function alpha2SetupPanel(panel,title,type){
+
+  if(panel.querySelector(
+    '.workspace-panel-header'
+  )) return;
+
+  const heading = panel.querySelector('h2');
+
+  const content = document.createElement('div');
+
+  content.className = 'workspace-panel-content';
+
+  while(panel.firstChild){
+    content.appendChild(panel.firstChild);
+  }
+
+  if(heading){
+    heading.remove();
+  }
+
+  const header = document.createElement('div');
+
+  header.className = 'workspace-panel-header';
+
+  const label = document.createElement('h2');
+
+  label.textContent = title;
+
+  const toggle = document.createElement('button');
+
+  toggle.type = 'button';
+  toggle.className = 'alpha2-panel-toggle';
+  toggle.textContent = '−';
+
+  toggle.setAttribute(
+    'aria-label',
+    'Toggle '+title
+  );
+
+  toggle.addEventListener('click',()=>{
+
+    if(type==='library'){
+
+      alpha2Workspace.libraryCollapsed =
+        !alpha2Workspace.libraryCollapsed;
+
+    }else{
+
+      alpha2Workspace.propertiesCollapsed =
+        !alpha2Workspace.propertiesCollapsed;
+
+    }
+
+    alpha2ApplyPanelState();
+
+  });
+
+  header.appendChild(label);
+  header.appendChild(toggle);
+
+  panel.appendChild(header);
+  panel.appendChild(content);
+
+}
+
+/* CABINET CATEGORY TABS */
+
+function alpha2SetupLibrary(panel){
+
+  alpha2SetupPanel(
+    panel,
+    'Cabinet Library',
+    'library'
+  );
+
+  const content = panel.querySelector(
+    '.workspace-panel-content'
+  );
+
+  if(!content) return;
+
+  if(content.querySelector('.library-tabs')){
+    return;
+  }
+
+  const headings = Array.from(
+    content.querySelectorAll('h3')
+  );
+
+  if(!headings.length) return;
+
+  const categories = ['All'];
+
+  headings.forEach(heading=>{
+
+    const category = heading.textContent.trim();
+
+    categories.push(category);
+
+    const section = document.createElement('div');
+
+    section.className = 'alpha2-library-section';
+
+    section.dataset.category = category;
+
+    heading.parentNode.insertBefore(
+      section,heading
+    );
+
+    let element = heading;
+
+    while(element){
+
+      const next = element.nextElementSibling;
+
+      if(
+        element!==heading &&
+        element.tagName==='H3'
+      ){
+        break;
+      }
+
+      section.appendChild(element);
+
+      element = next;
+
+    }
+
+  });
+
+  const tabs = document.createElement('div');
+
+  tabs.className = 'library-tabs';
+
+  categories.forEach(category=>{
+
+    const button = document.createElement('button');
+
+    button.type = 'button';
+
+    button.textContent = category;
+
+    button.dataset.category = category;
+
+    button.addEventListener('click',()=>{
+
+      alpha2Workspace.category = category;
+
+      alpha2FilterLibrary(panel);
+
+    });
+
+    tabs.appendChild(button);
+
+  });
+
+  content.prepend(tabs);
+
+  alpha2FilterLibrary(panel);
+
+}
+
+/* FILTER CABINET LIBRARY */
+
+function alpha2FilterLibrary(panel){
+
+  const selected = alpha2Workspace.category;
+
+  panel.querySelectorAll(
+    '.alpha2-library-section'
+  ).forEach(section=>{
+
+    section.hidden = !(
+      selected==='All' ||
+      section.dataset.category===selected
+    );
+
+  });
+
+  panel.querySelectorAll(
+    '.library-tabs button'
+  ).forEach(button=>{
+
+    const active =
+      button.dataset.category===selected;
+
+    button.classList.toggle('active',active);
+
+    button.setAttribute(
+      'aria-pressed',
+      String(active)
+    );
+
+  });
+
+}
+
+/* APPLY PANEL VISIBILITY */
+
+function alpha2ApplyPanelState(){
+
+  const shell = document.querySelector(
+    '.designer-shell'
+  );
+
+  if(!shell) return;
+
+  const library = shell.querySelector(
+    '.sidebar'
+  );
+
+  const properties = shell.querySelector(
+    '.properties-panel'
+  );
+
+  shell.classList.toggle(
+    'library-hidden',
+    alpha2Workspace.libraryCollapsed
+  );
+
+  shell.classList.toggle(
+    'properties-hidden',
+    alpha2Workspace.propertiesCollapsed
+  );
+
+  if(library){
+
+    library.classList.toggle(
+      'panel-collapsed',
+      alpha2Workspace.libraryCollapsed
+    );
+
+    const button = library.querySelector(
+      '.alpha2-panel-toggle'
+    );
+
+    if(button){
+
+      button.textContent =
+        alpha2Workspace.libraryCollapsed
+        ? '+' : '−';
+
+      button.setAttribute(
+        'aria-expanded',
+        String(!alpha2Workspace.libraryCollapsed)
+      );
+
+    }
+
+  }
+
+  if(properties){
+
+    properties.classList.toggle(
+      'panel-collapsed',
+      alpha2Workspace.propertiesCollapsed
+    );
+
+    const button = properties.querySelector(
+      '.alpha2-panel-toggle'
+    );
+
+    if(button){
+
+      button.textContent =
+        alpha2Workspace.propertiesCollapsed
+        ? '+' : '−';
+
+      button.setAttribute(
+        'aria-expanded',
+        String(!alpha2Workspace.propertiesCollapsed)
+      );
+
+    }
+
+  }
+
+}
+
+/* IMPROVED FULL SCREEN MODE */
+
+function alpha2ToggleFullscreen(){
+
+  const shell = document.querySelector(
+    '.designer-shell'
+  );
+
+  if(!shell) return;
+
+  alpha2Workspace.fullscreen =
+    !alpha2Workspace.fullscreen;
+
+  document.body.classList.toggle(
+    'design-fullscreen',
+    alpha2Workspace.fullscreen
+  );
+
+  const existing = document.getElementById(
+    'alpha2FullscreenExit'
+  );
+
+  if(existing){
+    existing.remove();
+  }
+
+  if(alpha2Workspace.fullscreen){
+
+    const exit = document.createElement('button');
+
+    exit.id = 'alpha2FullscreenExit';
+
+    exit.className = 'fullscreen-exit';
+
+    exit.textContent = 'Exit Full Screen';
+
+    exit.addEventListener(
+      'click',
+      alpha2ToggleFullscreen
+    );
+
+    document.body.appendChild(exit);
+
+  }
+
+  window.dispatchEvent(new Event('resize'));
+
+}
+
+/* CONNECT FULL SCREEN BUTTON */
+
+function alpha2ConnectToolbar(){
+
+  if(!document.querySelector('.designer-shell')){
+    return;
+  }
+
+  document.querySelectorAll(
+    '.toolbar button'
+  ).forEach(button=>{
+
+    if(
+      button.textContent.trim().toLowerCase()
+      !== 'full screen'
+    ) return;
+
+    if(button.dataset.alpha2Connected){
+      return;
+    }
+
+    button.dataset.alpha2Connected = 'true';
+
+    button.removeAttribute('onclick');
+
+    button.onclick = alpha2ToggleFullscreen;
+
+  });
+
+}
+
+/* ESCAPE KEY SUPPORT */
+
+document.addEventListener('keydown',event=>{
+
+  if(
+    event.key==='Escape' &&
+    alpha2Workspace.fullscreen
+  ){
+
+    alpha2ToggleFullscreen();
+
+  }
+
+});
+
+/* AUTOMATIC WORKSPACE INITIALIZATION */
+
+let alpha2UpdateQueued = false;
+
+function alpha2ScheduleUpdate(){
+
+  if(alpha2UpdateQueued) return;
+
+  alpha2UpdateQueued = true;
+
+  requestAnimationFrame(()=>{
+
+    alpha2UpdateQueued = false;
+
+    const shell = document.querySelector(
+      '.designer-shell'
+    );
+
+    if(!shell){
+
+      alpha2Workspace.fullscreen = false;
+
+      document.body.classList.remove(
+        'design-fullscreen'
+      );
+
+      document.getElementById(
+        'alpha2FullscreenExit'
+      )?.remove();
+
+      return;
+
+    }
+
+    initializeAlpha2Workspace();
+
+    alpha2ConnectToolbar();
+
+  });
+
+}
+
+const alpha2Observer = new MutationObserver(
+  alpha2ScheduleUpdate
+);
+
+alpha2Observer.observe(document.body,{
+  childList:true,
+  subtree:true
+});
+
+alpha2ScheduleUpdate();
+
+/* END ALPHA 2 WORKSPACE CONTROLS */
