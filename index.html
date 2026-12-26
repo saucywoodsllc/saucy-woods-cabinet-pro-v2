@@ -77,12 +77,11 @@
       <span class="development">IN DEVELOPMENT</span>
     </button>
 
-    <button class="tile" onclick="comingSoon('Exploded Assemblies')">
-      <span class="tile-icon">🛠️</span>
-      <strong>Exploded Assemblies</strong>
-      <small>Inspect individual components</small>
-      <span class="development">IN DEVELOPMENT</span>
-    </button>
+    <button class="tile" onclick="openAssemblies()">
+  <span class="tile-icon">🛠️</span>
+  <strong>Exploded Assemblies</strong>
+  <small>Inspect individual cabinet components</small>
+</button>
 
     <button class="tile" onclick="comingSoon('Shop Drawings')">
       <span class="tile-icon">📏</span>
@@ -150,5 +149,6 @@ function comingSoon(name){
 <script src="designer.js"></script>
 <script type="module" src="viewer3d.js"></script>
 <script src="engineering.js"></script>
+<script src="assemblies.js"></script>
 </body>
 </html>
