@@ -83,12 +83,13 @@
   <small>Inspect individual cabinet components</small>
 </button>
 
-    <button class="tile" onclick="comingSoon('Shop Drawings')">
-      <span class="tile-icon">📏</span>
-      <strong>Shop Drawings</strong>
-      <small>Dimensioned technical drawings</small>
-      <span class="development">IN DEVELOPMENT</span>
-    </button>
+ 
+<button class="tile" onclick="openShopDrawings()">
+  <span class="tile-icon">📏</span>
+  <strong>Shop Drawings</strong>
+  <small>Dimensioned elevations and printable cabinet drawings</small>
+</button>
+
 
 <button class="tile" onclick="openEngineering()">
   <span class="tile-icon">🪚</span>
@@ -149,6 +150,7 @@ function comingSoon(name){
 <script src="designer.js"></script>
 <script type="module" src="viewer3d.js"></script>
 <script src="engineering.js"></script>
-<script src="assemblies.js"></script>
+<script src="assemblies.js"></script> 
+<script src="drawings.js"></script>
 </body>
 </html>
