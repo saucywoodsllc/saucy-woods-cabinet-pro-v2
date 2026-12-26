@@ -1123,3 +1123,9 @@ window.toggleViewerWalls = toggleViewerWalls;
 window.updateExplosion = updateExplosion;
 window.focusSelectedCabinet = focusSelectedCabinet;
 window.downloadKitchenRender = downloadKitchenRender;
+
+// CONNECT ALPHA 7 RENDER STUDIO
+
+window.SWRenderEngine = function(){
+  return viewer;
+};
