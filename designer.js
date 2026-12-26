@@ -1580,3 +1580,514 @@ alpha2Observer.observe(document.body,{
 alpha2ScheduleUpdate();
 
 /* END ALPHA 2 WORKSPACE CONTROLS */
+
+/* =========================================
+   SAUCY WOODS CABINET PRO 2.0
+   ALPHA 2 - INTELLIGENT SNAP ENGINE
+   ========================================= */
+
+const smartSnapSettings = {
+  enabled: true,
+  autoRotate: true,
+  wallDistance: 3,
+  cabinetDistance: 2
+};
+
+/* VALIDATE CABINET PLACEMENT */
+
+function smartPlacementValid(c){
+
+  const room = activeProject.room;
+  const b = getCabinetBounds(c);
+  const epsilon = 0.000001;
+
+  if(
+    b.x < -epsilon ||
+    b.y < -epsilon ||
+    b.x+b.width > room.width+epsilon ||
+    b.y+b.depth > room.depth+epsilon ||
+    c.elevation+c.height > room.height+epsilon
+  ){
+    return false;
+  }
+
+  return !activeProject.cabinets.some(
+    other =>
+      other.id !== c.id &&
+      cabinetsOverlap(c,other)
+  );
+
+}
+
+/* CLAMP TO ROOM */
+
+function smartClamp(c){
+
+  const b = getCabinetBounds(c);
+  const room = activeProject.room;
+
+  return {
+    ...c,
+    x: Math.max(
+      0,
+      Math.min(room.width-b.width,c.x)
+    ),
+    y: Math.max(
+      0,
+      Math.min(room.depth-b.depth,c.y)
+    )
+  };
+
+}
+
+/* VERTICAL COLLISION CHECK */
+
+function smartSameHeight(a,b){
+
+  return (
+    a.elevation < b.elevation+b.height &&
+    a.elevation+a.height > b.elevation
+  );
+
+}
+
+/* MAGNETIC WALL ALIGNMENT */
+
+function smartWallCandidates(c){
+
+  const room = activeProject.room;
+  const b = getCabinetBounds(c);
+
+  const walls = [
+    {wall:'A',distance:Math.abs(b.y),rotation:0},
+    {
+      wall:'B',
+      distance:Math.abs(room.width-b.x-b.width),
+      rotation:90
+    },
+    {
+      wall:'C',
+      distance:Math.abs(room.depth-b.y-b.depth),
+      rotation:180
+    },
+    {wall:'D',distance:Math.abs(b.x),rotation:270}
+  ];
+
+  return walls
+    .filter(w=>w.distance<=smartSnapSettings.wallDistance)
+    .sort((a,b)=>a.distance-b.distance)
+    .map(w=>{
+
+      let next = {...c};
+
+      if(smartSnapSettings.autoRotate){
+
+        next.rotation = w.rotation;
+
+        const rotated = getCabinetBounds(next);
+
+        next.x += (b.width-rotated.width)/2;
+        next.y += (b.depth-rotated.depth)/2;
+
+      }
+
+      const bounds = getCabinetBounds(next);
+
+      if(w.wall==='A') next.y=0;
+
+      if(w.wall==='B'){
+        next.x=room.width-bounds.width;
+      }
+
+      if(w.wall==='C'){
+        next.y=room.depth-bounds.depth;
+      }
+
+      if(w.wall==='D') next.x=0;
+
+      return smartClamp(next);
+
+    });
+
+}
+
+/* MAGNETIC CABINET ALIGNMENT */
+
+function smartCabinetCandidates(c){
+
+  const b = getCabinetBounds(c);
+  const limit = smartSnapSettings.cabinetDistance;
+
+  let candidates = [];
+
+  activeProject.cabinets.forEach(other=>{
+
+    if(other.id===c.id) return;
+    if(!smartSameHeight(c,other)) return;
+
+    const o = getCabinetBounds(other);
+
+    const nearY =
+      b.y <= o.y+o.depth+limit &&
+      b.y+b.depth >= o.y-limit;
+
+    const nearX =
+      b.x <= o.x+o.width+limit &&
+      b.x+b.width >= o.x-limit;
+
+    const xTargets = [
+      o.x-b.width,
+      o.x+o.width
+    ];
+
+    const yTargets = [
+      o.y-b.depth,
+      o.y+o.depth
+    ];
+
+    if(nearY){
+
+      xTargets.forEach(x=>{
+
+        if(Math.abs(c.x-x)>limit) return;
+
+        let y = c.y;
+
+        if(Math.abs(y-o.y)<=limit){
+          y=o.y;
+        }else if(
+          Math.abs(
+            y+b.depth-o.y-o.depth
+          )<=limit
+        ){
+          y=o.y+o.depth-b.depth;
+        }
+
+        candidates.push({...c,x,y});
+
+      });
+
+    }
+
+    if(nearX){
+
+      yTargets.forEach(y=>{
+
+        if(Math.abs(c.y-y)>limit) return;
+
+        let x = c.x;
+
+        if(Math.abs(x-o.x)<=limit){
+          x=o.x;
+        }else if(
+          Math.abs(
+            x+b.width-o.x-o.width
+          )<=limit
+        ){
+          x=o.x+o.width-b.width;
+        }
+
+        candidates.push({...c,x,y});
+
+      });
+
+    }
+
+  });
+
+  return candidates
+    .filter(smartPlacementValid)
+    .sort((a,b)=>
+      Math.hypot(a.x-c.x,a.y-c.y) -
+      Math.hypot(b.x-c.x,b.y-c.y)
+    );
+
+}
+
+/* SELECT BEST SNAP POSITION */
+
+function smartSnapPosition(c){
+
+  const base = smartClamp(c);
+
+  if(!smartSnapSettings.enabled){
+
+    return smartPlacementValid(base)
+      ? {cabinet:base,message:'Manual placement'}
+      : null;
+
+  }
+
+  const walls = smartWallCandidates(base);
+
+  for(const wall of walls){
+
+    const adjacent = smartCabinetCandidates(wall);
+
+    const snapped = adjacent.find(next=>
+      (
+        wall.x===0 ||
+        wall.x+getCabinetBounds(wall).width
+          ===activeProject.room.width
+      )
+        ? next.x===wall.x
+        : next.y===wall.y
+    );
+
+    if(snapped){
+
+      return {
+        cabinet:snapped,
+        message:'Wall + cabinet aligned'
+      };
+
+    }
+
+    if(smartPlacementValid(wall)){
+
+      return {
+        cabinet:wall,
+        message:'Wall aligned'
+      };
+
+    }
+
+  }
+
+  const adjacent = smartCabinetCandidates(base);
+
+  if(adjacent.length){
+
+    return {
+      cabinet:adjacent[0],
+      message:'Cabinet edges aligned'
+    };
+
+  }
+
+  if(smartPlacementValid(base)){
+
+    return {
+      cabinet:base,
+      message:'Grid placement'
+    };
+
+  }
+
+  return null;
+
+}
+
+/* SNAP STATUS */
+
+function smartSnapStatus(message,error=false){
+
+  const status = document.getElementById(
+    'designerStatus'
+  );
+
+  if(!status) return;
+
+  status.textContent = message;
+
+  status.style.color = error
+    ? '#ef7777'
+    : '#dfb784';
+
+}
+
+/* SMART DRAG HANDLER */
+
+function smartDragMove(event){
+
+  if(!dragState || !activeProject) return;
+
+  event.stopImmediatePropagation();
+
+  const cabinet = getCabinetById(
+    dragState.id
+  );
+
+  if(!cabinet) return;
+
+  const p = svgPoint(event);
+
+  const snap =
+    activeProject.settings.snap || 0.0625;
+
+  const candidate = {
+    ...cabinet,
+    rotation:
+      dragState.originalRotation ??
+      cabinet.rotation,
+
+    x:Math.round(
+      (p.x-dragState.offsetX)/snap
+    )*snap,
+
+    y:Math.round(
+      (p.y-dragState.offsetY)/snap
+    )*snap
+  };
+
+  const result = smartSnapPosition(candidate);
+
+  if(!result){
+
+    smartSnapStatus(
+      'Placement blocked: cabinet collision or room boundary',
+      true
+    );
+
+    return;
+
+  }
+
+  cabinet.x = result.cabinet.x;
+  cabinet.y = result.cabinet.y;
+  cabinet.rotation = result.cabinet.rotation;
+
+  renderFloorPlan();
+
+  smartSnapStatus(
+    result.message +
+    ' | X: '+formatMeasurement(cabinet.x) +
+    ' | Y: '+formatMeasurement(cabinet.y)
+  );
+
+}
+
+/* CONNECT SMART DRAGGING */
+
+const originalBindFloorPlanEvents =
+  bindFloorPlanEvents;
+
+bindFloorPlanEvents = function(){
+
+  originalBindFloorPlanEvents();
+
+  const svg = document.getElementById(
+    'floorPlan'
+  );
+
+  if(!svg) return;
+
+  svg.addEventListener('pointerdown',()=>{
+
+    if(!dragState) return;
+
+    const c = getCabinetById(dragState.id);
+
+    if(c){
+
+      dragState.originalRotation = c.rotation;
+
+    }
+
+  });
+
+  svg.addEventListener(
+    'pointermove',
+    smartDragMove,
+    true
+  );
+
+};
+
+/* SMART SNAP TOOLBAR */
+
+function smartSnapToolbar(){
+
+  const layer = document.getElementById(
+    'designerLayer'
+  );
+
+  if(!layer) return;
+
+  const toolbar = layer.closest('.toolbar');
+
+  if(!toolbar) return;
+
+  if(toolbar.querySelector('#smartSnapButton')){
+    return;
+  }
+
+  const snapButton = document.createElement(
+    'button'
+  );
+
+  snapButton.id = 'smartSnapButton';
+
+  snapButton.type = 'button';
+
+  snapButton.textContent =
+    smartSnapSettings.enabled
+      ? 'Smart Snap: ON'
+      : 'Smart Snap: OFF';
+
+  snapButton.onclick = ()=>{
+
+    smartSnapSettings.enabled =
+      !smartSnapSettings.enabled;
+
+    snapButton.textContent =
+      smartSnapSettings.enabled
+        ? 'Smart Snap: ON'
+        : 'Smart Snap: OFF';
+
+    snapButton.classList.toggle(
+      'primary',
+      smartSnapSettings.enabled
+    );
+
+  };
+
+  snapButton.classList.toggle(
+    'primary',
+    smartSnapSettings.enabled
+  );
+
+  const rotateButton = document.createElement(
+    'button'
+  );
+
+  rotateButton.type = 'button';
+
+  rotateButton.id = 'smartRotateButton';
+
+  rotateButton.textContent =
+    smartSnapSettings.autoRotate
+      ? 'Auto Rotate: ON'
+      : 'Auto Rotate: OFF';
+
+  rotateButton.onclick = ()=>{
+
+    smartSnapSettings.autoRotate =
+      !smartSnapSettings.autoRotate;
+
+    rotateButton.textContent =
+      smartSnapSettings.autoRotate
+        ? 'Auto Rotate: ON'
+        : 'Auto Rotate: OFF';
+
+  };
+
+  toolbar.appendChild(snapButton);
+  toolbar.appendChild(rotateButton);
+
+}
+
+/* INITIALIZE SMART SNAP CONTROLS */
+
+const smartSnapObserver = new MutationObserver(
+  smartSnapToolbar
+);
+
+smartSnapObserver.observe(document.body,{
+  childList:true,
+  subtree:true
+});
+
+smartSnapToolbar();
+
+/* END ALPHA 2 INTELLIGENT SNAP ENGINE */
