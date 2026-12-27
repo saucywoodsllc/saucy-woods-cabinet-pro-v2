@@ -853,3 +853,387 @@ SWEngineering.calculateProject =
   };
 
 /* END ALPHA 10 - CUSTOM ENGINEERING */
+/* ALPHA 11.2 - INTERIOR ENGINEERING */
+
+(() => {
+
+  const previousCalculate =
+    SWCustomEngineering.calculate;
+
+  SWCustomEngineering.calculate =
+    function(c,s){
+
+    const result =
+      previousCalculate(c,s);
+
+    const parts = result.parts;
+    const warnings = result.warnings;
+
+    if(!parts.length) return result;
+
+    function add(name,qty,length,width,
+      thickness,material){
+
+      if(
+        qty<=0 ||
+        [length,width,thickness].some(
+          v=>!Number.isFinite(v)||v<=0
+        )
+      ){
+
+        warnings.push(
+          'Invalid interior component: '+name
+        );
+
+        return;
+
+      }
+
+      parts.push({
+        cabinet:c.label,
+        name,
+        qty,
+        length,
+        width,
+        thickness,
+        material
+      });
+
+    }
+
+    const W = Number(c.width);
+
+    const H = Number(c.height) -
+      Number(c.toeKickHeight ??
+        s.toeKickHeight);
+
+    const T = Number(
+      c.plywoodThickness ??
+      s.plywoodThickness
+    );
+
+    const F = Number(
+      c.faceFrameWidth ??
+      s.faceFrameWidth
+    );
+
+    const FT = Number(
+      c.faceFrameThickness ??
+      s.faceFrameThickness
+    );
+
+    const face =
+      (c.construction || s.construction)
+      !== 'frameless';
+
+    const ID = Number(c.depth) -
+      (face?FT:0) -
+      Number(c.backRecess ??
+        s.backRecess) -
+      Number(c.backThickness ??
+        s.backThickness);
+
+    const DT = Number(s.drawerThickness);
+    const rabbet = Number(s.drawerRabbet);
+    const dado = Number(s.drawerDado);
+
+    const member = face?F:T;
+    const EPS = 0.000001;
+
+    const near = (a,b)=>
+      Math.abs(a-b)<EPS;
+
+    const oldWarning =
+      'Interior accessories, concealed '+
+      'pullouts and coat rods are not '+
+      'included in this version.';
+
+    const warningIndex =
+      warnings.indexOf(oldWarning);
+
+    if(warningIndex>=0){
+
+      warnings.splice(warningIndex,1);
+
+    }
+
+    c.compartments.forEach((p,index)=>{
+
+      const interior = p.interior;
+
+      if(!interior) return;
+
+      const label =
+        'Opening '+(index+1);
+
+      const nominalW = p.w*W;
+      const nominalH = p.h*H;
+
+      const openingW = nominalW -
+        (near(p.x,0)?member:member/2) -
+        (near(p.x+p.w,1)?member:member/2);
+
+      const openingH = nominalH -
+        (near(p.y,0)?member:member/2) -
+        (near(p.y+p.h,1)?member:member/2);
+
+      const insideW = nominalW -
+        (near(p.x,0)?T:T/2) -
+        (near(p.x+p.w,1)?T:T/2);
+
+      if(
+        openingW<=0 ||
+        openingH<=0 ||
+        insideW<=0
+      ){
+
+        warnings.push(
+          label+': Invalid interior opening.'
+        );
+
+        return;
+
+      }
+
+      if(p.type==='drawer'){
+
+        if(interior.coatRod ||
+          Number(interior.pullouts)>0){
+
+          warnings.push(
+            label+
+            ': Interior accessories conflict '+
+            'with exterior drawer.'
+          );
+
+        }
+
+        return;
+
+      }
+
+      /* CONCEALED PULLOUT DRAWERS */
+
+      const count = Math.max(
+        0,Math.min(
+          20,
+          Math.floor(
+            Number(interior.pullouts)||0
+          )
+        )
+      );
+
+      const boxH =
+        Number(interior.pulloutHeight)||6;
+
+      const pulloutZone =
+        count>0
+          ? boxH+(count-1)*boxH*1.5
+          : 0;
+
+      if(count>0){
+
+        const slide = [
+          9,12,15,18,21
+        ].filter(
+          n=>n<=ID-1
+        ).pop();
+
+        const outsideW =
+          openingW-1.625+2*DT;
+
+        if(
+          !slide ||
+          !Number.isFinite(DT) ||
+          DT<=0 ||
+          outsideW<=2*DT ||
+          boxH<=0 ||
+          pulloutZone>openingH ||
+          !Number.isFinite(rabbet) ||
+          rabbet<=0 ||
+          rabbet>=DT ||
+          !Number.isFinite(dado) ||
+          dado<=0 ||
+          dado>=DT
+        ){
+
+          warnings.push(
+            label+
+            ': Concealed pullouts require '+
+            'manual dimension review.'
+          );
+
+        }else{
+
+          const crossLength =
+            outsideW-2*DT+2*rabbet;
+
+          const bottomW =
+            outsideW-2*DT+2*dado;
+
+          const bottomD =
+            slide-2*DT+2*dado;
+
+          add(
+            label+' concealed pullout side',
+            count*2,
+            slide,boxH,DT,
+            'Drawer plywood'
+          );
+
+          add(
+            label+
+            ' concealed pullout front/back',
+            count*2,
+            crossLength,boxH,DT,
+            'Drawer plywood'
+          );
+
+          add(
+            label+' concealed pullout bottom',
+            count,
+            bottomD,bottomW,
+            0.25,'Back plywood'
+          );
+
+          warnings.push(
+            label+': Hardware required: '+
+            count+' pairs of '+slide+
+            ' inch undermount slides and '+
+            count+' pairs of locking devices.'
+          );
+
+          warnings.push(
+            label+
+            ': Verify hinge clearance, '+
+            'slide mounting spacers, '+
+            'drawer width and rear machining.'
+          );
+
+          if(outsideW>36){
+
+            warnings.push(
+              label+
+              ': Wide concealed pullout. '+
+              'Verify slide capacity and '+
+              'bottom reinforcement.'
+            );
+
+          }
+
+        }
+
+      }
+
+      /* COAT ROD */
+
+      if(interior.coatRod){
+
+        const rodOffset =
+          Number(interior.rodOffset)||4;
+
+        const rodLength = insideW;
+
+        warnings.push(
+          label+
+          ': Coat rod nominal span: '+
+          formatMeasurement(rodLength)+
+          '. One rod and two end supports. '+
+          'Deduct mounting hardware allowance.'
+        );
+
+        if(rodLength>36){
+
+          warnings.push(
+            label+
+            ': Long coat rod. Verify '+
+            'center support requirements.'
+          );
+
+        }
+
+        if(
+          rodOffset<=0 ||
+          rodOffset>=openingH
+        ){
+
+          warnings.push(
+            label+
+            ': Coat rod position is invalid.'
+          );
+
+        }
+
+        if(ID<20){
+
+          warnings.push(
+            label+
+            ': Verify hanger depth clearance.'
+          );
+
+        }
+
+        if(
+          count>0 &&
+          rodOffset+pulloutZone>=openingH
+        ){
+
+          warnings.push(
+            label+
+            ': Coat rod and pullouts may conflict.'
+          );
+
+        }
+
+        if(count>0){
+
+          const hangingClearance =
+            openingH-rodOffset-pulloutZone;
+
+          if(hangingClearance>0){
+
+            warnings.push(
+              label+
+              ': Estimated hanging clearance: '+
+              formatMeasurement(
+                hangingClearance
+              )
+            );
+
+          }
+
+        }
+
+      }
+
+      if(
+        Number(p.shelves)>0 &&
+        (interior.coatRod || count>0)
+      ){
+
+        warnings.push(
+          label+
+          ': Verify adjustable shelf clearance '+
+          'with interior accessories.'
+        );
+
+      }
+
+    });
+
+    warnings.push(
+      'Interior engineering is preliminary. '+
+      'Verify hardware specifications and '+
+      'actual mounting clearances before cutting.'
+    );
+
+    return {
+      parts,
+      warnings:[...new Set(warnings)]
+    };
+
+  };
+
+})();
+
+/* END ALPHA 11.2 */
