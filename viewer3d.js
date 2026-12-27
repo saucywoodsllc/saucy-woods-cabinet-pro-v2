@@ -1129,3 +1129,388 @@ window.downloadKitchenRender = downloadKitchenRender;
 window.SWRenderEngine = function(){
   return viewer;
 };
+
+/* =========================================
+   SAUCY WOODS CABINET PRO 2.0
+   ALPHA 10 - CUSTOM 3D GEOMETRY
+   ========================================= */
+
+const originalBuildViewerCabinet =
+  buildViewerCabinet;
+
+buildViewerCabinet = function(c){
+
+  if(
+    !c.isCustom ||
+    !Array.isArray(c.compartments) ||
+    !c.compartments.length
+  ){
+
+    originalBuildViewerCabinet(c);
+    return;
+
+  }
+
+  const T = viewer.THREE;
+
+  const group = new T.Group();
+
+  const W = c.width;
+  const H = c.height;
+  const D = c.depth;
+
+  const bounds = getCabinetBounds(c);
+
+  group.position.set(
+    bounds.x+bounds.width/2,
+    c.elevation,
+    bounds.y+bounds.depth/2
+  );
+
+  group.rotation.y =
+    -(c.rotation||0)*Math.PI/180;
+
+  viewer.scene.add(group);
+  viewer.groups.set(c.id,group);
+
+  const finish = viewerMaterial(
+    getCabinetColor(c)
+  );
+
+  const interior = viewerMaterial(
+    '#d4bc96'
+  );
+
+  const dark = viewerMaterial(
+    '#393630'
+  );
+
+  const hardwareColors = {
+    brass:'#b69a56',
+    black:'#242424',
+    nickel:'#b7b9ba',
+    chrome:'#d7dadd'
+  };
+
+  const hardware = viewerMaterial(
+    hardwareColors[c.hardware] ||
+    '#b69a56',
+    0.75,0.28
+  );
+
+  const toe = Math.max(
+    0,Math.min(c.toeKickHeight||0,H-1)
+  );
+
+  const bodyH = H-toe;
+
+  const t = Math.min(
+    c.plywoodThickness||0.75,
+    W/4,bodyH/4,D/4
+  );
+
+  const back = Math.min(
+    c.backThickness||0.25,D/4
+  );
+
+  const gap = Math.min(
+    c.doorGap||0.125,W/50
+  );
+
+  const bodyY = toe+bodyH/2;
+
+  // CABINET SIDES
+
+  viewerBox(
+    group,t,bodyH,D,
+    -W/2+t/2,bodyY,0,
+    finish,[-1,0,0]
+  );
+
+  viewerBox(
+    group,t,bodyH,D,
+    W/2-t/2,bodyY,0,
+    finish,[1,0,0]
+  );
+
+  // CABINET BOTTOM
+
+  viewerBox(
+    group,W-2*t,t,D-back,
+    0,toe+t/2,back/2,
+    interior,[0,-0.7,0]
+  );
+
+  // CABINET TOP
+
+  viewerBox(
+    group,W-2*t,t,D-back,
+    0,H-t/2,back/2,
+    interior,[0,1,0]
+  );
+
+  // CABINET BACK
+
+  viewerBox(
+    group,W-2*t,bodyH,back,
+    0,bodyY,-D/2+back/2,
+    interior,[0,0,-1]
+  );
+
+  // TOE KICK
+
+  if(toe>0){
+
+    const setback = Math.min(
+      c.toeKickSetback||3,D/2
+    );
+
+    viewerBox(
+      group,W,toe,D-setback,
+      0,toe/2,-setback/2,
+      dark,[0,-1,0]
+    );
+
+  }
+
+  // FACE FRAME
+
+  const face = c.construction==='face';
+
+  const f = face ? Math.min(
+    c.faceFrameWidth??1.5,
+    W/5,bodyH/5
+  ) : t;
+
+  const ft = c.faceFrameThickness||0.75;
+
+  if(face){
+
+    [-1,1].forEach(sign=>{
+
+      viewerBox(
+        group,f,bodyH,ft,
+        sign*(W/2-f/2),
+        bodyY,D/2-ft/2,
+        finish,[sign*0.3,0,0.5]
+      );
+
+      viewerBox(
+        group,W-2*f,f,ft,
+        0,
+        bodyY+sign*(bodyH/2-f/2),
+        D/2-ft/2,
+        finish,[0,sign*0.3,0.5]
+      );
+
+    });
+
+  }
+
+  // CUSTOM COMPARTMENTS
+
+  const divisions = new Set();
+
+  function addDivider(p,vertical){
+
+    const edge = vertical ? p.x : p.y;
+
+    if(edge<=0.000001) return;
+
+    const start = vertical ? p.y : p.x;
+    const span = vertical ? p.h : p.w;
+
+    const key = [
+      vertical?'V':'H',
+      edge.toFixed(6),
+      start.toFixed(6),
+      span.toFixed(6)
+    ].join(':');
+
+    if(divisions.has(key)) return;
+
+    divisions.add(key);
+
+    if(vertical){
+
+      const x = -W/2+p.x*W;
+
+      const y =
+        H-(p.y+p.h/2)*bodyH;
+
+      viewerBox(
+        group,t,p.h*bodyH,D-back,
+        x,y,back/2,
+        interior,[0.4,0,0.3]
+      );
+
+      if(face){
+
+        viewerBox(
+          group,f,p.h*bodyH,ft,
+          x,y,D/2-ft/2,
+          finish,[0,0,0.5]
+        );
+
+      }
+
+    }else{
+
+      const x =
+        -W/2+(p.x+p.w/2)*W;
+
+      const y = H-p.y*bodyH;
+
+      viewerBox(
+        group,p.w*W,t,D-back,
+        x,y,back/2,
+        interior,[0,0.4,0.3]
+      );
+
+      if(face){
+
+        viewerBox(
+          group,p.w*W,f,ft,
+          x,y,D/2-ft/2,
+          finish,[0,0,0.5]
+        );
+
+      }
+
+    }
+
+  }
+
+  c.compartments.forEach(p=>{
+
+    addDivider(p,true);
+    addDivider(p,false);
+
+  });
+
+  // CUSTOM DOORS, DRAWERS AND SHELVES
+
+  c.compartments.forEach(p=>{
+
+    const pw = p.w*W;
+    const ph = p.h*bodyH;
+
+    const x =
+      -W/2+(p.x+p.w/2)*W;
+
+    // Convert top-down elevation coordinates
+    // into bottom-up Three.js coordinates.
+
+    const y =
+      H-(p.y+p.h/2)*bodyH;
+
+    const z = D/2+0.375;
+
+    const frontConfig = {
+      ...c,
+      glass:p.type==='glass'
+    };
+
+    // SINGLE OR GLASS DOOR
+
+    if(
+      p.type==='door' ||
+      p.type==='glass'
+    ){
+
+      buildViewerFront(
+        group,frontConfig,
+        pw-gap,ph-gap,
+        x,y,z,
+        finish,hardware,false,1
+      );
+
+    }
+
+    // DOUBLE DOORS
+
+    if(p.type==='double'){
+
+      const dw = pw/2;
+
+      [-1,1].forEach(sign=>{
+
+        buildViewerFront(
+          group,frontConfig,
+          dw-gap,ph-gap,
+          x+sign*dw/2,
+          y,z,
+          finish,hardware,false,
+          -sign
+        );
+
+      });
+
+    }
+
+    // DRAWER FRONT
+
+    if(p.type==='drawer'){
+
+      buildViewerFront(
+        group,frontConfig,
+        pw-gap,ph-gap,
+        x,y,z,
+        finish,hardware,true
+      );
+
+    }
+
+    // INTERIOR ADJUSTABLE SHELVES
+
+    const count = Math.max(
+      0,Math.min(
+        20,Math.floor(Number(p.shelves)||0)
+      )
+    );
+
+    if(p.type!=='drawer'){
+
+      for(let i=1;i<=count;i++){
+
+        const sy =
+          H-p.y*bodyH-
+          ph*i/(count+1);
+
+        viewerBox(
+          group,
+          pw-2*t-0.125,
+          t,
+          D-back-0.75,
+          x,sy,back/2-0.375,
+          interior,[0,i*0.12,0.65]
+        );
+
+      }
+
+    }
+
+  });
+
+  // COUNTERTOPS FOR BASES AND ISLANDS
+
+  if(
+    c.category==='Base Cabinets' ||
+    c.category==='Islands'
+  ){
+
+    const stone = viewerMaterial(
+      '#f2f0e9'
+    );
+
+    viewerBox(
+      group,W,1.5,D+1,
+      0,H+0.75,0.5,
+      stone,[0,1.5,0]
+    );
+
+  }
+
+};
+
+/* END ALPHA 10 - CUSTOM 3D GEOMETRY */
