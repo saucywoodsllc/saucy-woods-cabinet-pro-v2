@@ -375,7 +375,96 @@ const SWCustomCabinet = (() => {
             stroke-width="${active?3:1.5}"
           />
       `;
+if(interiorView && c.type!=='drawer'){
 
+  const interior = getInterior(c);
+
+  const pad = Math.min(5,w/8,h/8);
+
+  parts += `
+    <rect
+      x="${x+pad}"
+      y="${y+pad}"
+      width="${w-pad*2}"
+      height="${h-pad*2}"
+      fill="#eee5d7"
+      stroke="#806345"
+    />
+  `;
+
+  for(let i=1;i<=c.shelves;i++){
+
+    const sy = y+h*i/(c.shelves+1);
+
+    parts += `
+      <rect
+        x="${x+pad}"
+        y="${sy}"
+        width="${w-pad*2}"
+        height="3"
+        fill="#94704c"
+      />
+    `;
+
+  }
+
+  if(interior.coatRod){
+
+    const ry = y+Math.min(
+      h-pad,
+      Math.max(pad,interior.rodOffset*scale)
+    );
+
+    parts += `
+      <line
+        x1="${x+pad}"
+        y1="${ry}"
+        x2="${x+w-pad}"
+        y2="${ry}"
+        stroke="#777777"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+    `;
+
+  }
+
+  const count = Math.max(
+    0,Math.min(20,Math.floor(Number(interior.pullouts)||0))
+  );
+
+  if(count>0){
+
+    const dh = Math.min(
+      (Number(interior.pulloutHeight)||6)*scale,
+      (h-pad*2)/(count*1.5)
+    );
+
+    for(let i=0;i<count;i++){
+
+      const dy = y+h-pad-dh-i*(dh*1.5);
+
+      parts += `
+        <rect
+          x="${x+pad}"
+          y="${dy}"
+          width="${w-pad*2}"
+          height="${dh}"
+          fill="#c9a779"
+          stroke="#624b34"
+          stroke-width="1.5"
+        />
+      `;
+
+    }
+
+  }
+
+  parts += '</g>';
+
+  return;
+
+}
       if([
         'door','double','glass'
       ].includes(c.type)){
@@ -694,7 +783,13 @@ const SWCustomCabinet = (() => {
           a gold outline.
         </p>
 
-        ${drawing()}
+    <div class="toolbar">
+  <button onclick="SWCustomCabinet.toggleInterior()">
+    ${interiorView ? 'Show Exterior' : 'Show Interior'}
+  </button>
+</div>
+
+${drawing()}
 
       </div>
 
@@ -745,7 +840,7 @@ const SWCustomCabinet = (() => {
               SWCustomCabinet.shelves(this.value)
             "
           >
-
+${interiorControls(c)}
           <h3>Divide Compartment</h3>
 
           <label>
@@ -997,7 +1092,175 @@ const SWCustomCabinet = (() => {
 
   }
 
-  return {
+  /* ALPHA 11 - INTERIOR FEATURES */
+
+  let interiorView = false;
+
+  function getInterior(c){
+
+    if(!c.interior){
+
+      c.interior = {
+        coatRod: false,
+        rodOffset: 4,
+        pullouts: 0,
+        pulloutHeight: 6,
+        dividers: 0
+      };
+
+    }
+
+    return c.interior;
+
+  }
+
+  function updateInterior(key,value){
+
+    const c = current();
+
+    if(!c) return;
+
+    const interior = getInterior(c);
+
+    if(key === 'coatRod'){
+
+      interior.coatRod = Boolean(value);
+
+    }else{
+
+      value = readMeasurement(value);
+
+      if(!Number.isFinite(value) || value<0){
+
+        alert('Enter a valid measurement.');
+        render();
+        return;
+
+      }
+
+      if(key === 'pullouts' ||
+         key === 'dividers'){
+
+        value = Math.min(
+          10,Math.floor(value)
+        );
+
+      }
+
+      interior[key] = value;
+
+    }
+
+    render();
+
+  }
+
+  function toggleInterior(){
+
+    interiorView = !interiorView;
+
+    render();
+
+  }
+
+  function interiorControls(c){
+
+    if(!c || c.type === 'drawer') return '';
+
+    const i = getInterior(c);
+
+    return `
+
+      <h3>Interior Accessories</h3>
+
+      <label>Coat Rod</label>
+
+      <select onchange="
+        SWCustomCabinet.updateInterior(
+          'coatRod',this.value==='yes'
+        )
+      ">
+        <option value="no"
+          ${!i.coatRod?'selected':''}>
+          No Coat Rod
+        </option>
+
+        <option value="yes"
+          ${i.coatRod?'selected':''}>
+          Full Width Coat Rod
+        </option>
+      </select>
+
+      ${i.coatRod?`
+
+        <label>Rod Distance From Top</label>
+
+        <input
+          value="${escapeHTML(
+            formatMeasurement(i.rodOffset)
+          )}"
+          onchange="
+            SWCustomCabinet.updateInterior(
+              'rodOffset',this.value
+            )
+          "
+        >
+
+      `:''}
+
+      <label>Concealed Pull-Out Drawers</label>
+
+      <input type="number"
+        min="0" max="10"
+        value="${i.pullouts}"
+        onchange="
+          SWCustomCabinet.updateInterior(
+            'pullouts',this.value
+          )
+        "
+      >
+
+      <label>Pull-Out Drawer Height</label>
+
+      <input
+        value="${escapeHTML(
+          formatMeasurement(i.pulloutHeight)
+        )}"
+        onchange="
+          SWCustomCabinet.updateInterior(
+            'pulloutHeight',this.value
+          )
+        "
+      >
+
+      <label>Interior Vertical Dividers</label>
+
+      <input type="number"
+        min="0" max="10"
+        value="${i.dividers}"
+        onchange="
+          SWCustomCabinet.updateInterior(
+            'dividers',this.value
+          )
+        "
+      >
+
+      <p><small>
+        Interior accessories are conceptual.
+        Verify clearances and hardware
+        before fabrication.
+      </small></p>
+
+    `;
+
+  }
+
+  /* END INTERIOR FEATURE CONTROLS */
+
+
+    return {
+    updateInterior,
+    toggleInterior,
     open,
     create,
     choose,
