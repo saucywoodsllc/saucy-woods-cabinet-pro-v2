@@ -1514,3 +1514,499 @@ buildViewerCabinet = function(c){
 };
 
 /* END ALPHA 10 - CUSTOM 3D GEOMETRY */
+/* =========================================
+   SAUCY WOODS CABINET PRO 2.0
+   ALPHA 11.3 - INTERACTIVE 3D INTERIORS
+   ========================================= */
+
+const SW113BuildCabinet = buildViewerCabinet;
+const SW113BuildFront = buildViewerFront;
+const SW113OpenViewer = open3DViewer;
+const SW113Explosion = updateExplosion;
+
+let sw113BuildingCustom = false;
+
+/* INTERACTIVE DOOR AND DRAWER GROUPS */
+
+buildViewerFront = function(
+  group,c,w,h,x,y,z,
+  finish,hardware,isDrawer,handleSide=1
+){
+
+  if(!sw113BuildingCustom || w<=0 || h<=0){
+
+    return SW113BuildFront(
+      group,c,w,h,x,y,z,
+      finish,hardware,isDrawer,handleSide
+    );
+
+  }
+
+  const T = viewer.THREE;
+  const moving = new T.Group();
+
+  const hingeX = isDrawer
+    ? x
+    : x-handleSide*w/2;
+
+  moving.position.set(hingeX,y,z);
+
+  SW113BuildFront(
+    moving,c,w,h,
+    x-hingeX,0,0,
+    finish,hardware,isDrawer,handleSide
+  );
+
+  moving.userData.sw113Type =
+    isDrawer ? 'drawer' : 'door';
+
+  moving.userData.sw113Direction =
+    handleSide;
+
+  moving.userData.sw113Travel =
+    Math.max(0,c.depth-4);
+
+  moving.userData.original =
+    moving.position.clone();
+
+  moving.userData.explode =
+    new T.Vector3(0,0,1.4);
+
+  group.add(moving);
+
+  if(isDrawer){
+
+    const mat = viewerMaterial('#d4bc96');
+
+    const bw = w-2.5;
+    const bh = Math.max(0.5,h-1.5);
+    const bd = Math.max(1,c.depth-3);
+    const dt = 0.4375;
+
+    if(bw>2*dt){
+
+      viewerBox(
+        moving,bw,0.25,bd,
+        0,-bh/2,-bd/2-0.375,
+        mat
+      );
+
+      [-1,1].forEach(sign=>{
+
+        viewerBox(
+          moving,dt,bh,bd,
+          sign*(bw/2-dt/2),
+          0,-bd/2-0.375,
+          mat
+        );
+
+      });
+
+      viewerBox(
+        moving,bw-2*dt,bh,dt,
+        0,0,-bd-0.375+dt/2,
+        mat
+      );
+
+    }
+
+  }
+
+};
+
+/* CUSTOM INTERIOR ACCESSORIES */
+
+buildViewerCabinet = function(c){
+
+  const custom =
+    c.isCustom &&
+    Array.isArray(c.compartments) &&
+    c.compartments.length>0;
+
+  sw113BuildingCustom = custom;
+
+  try{
+
+    SW113BuildCabinet(c);
+
+  }finally{
+
+    sw113BuildingCustom = false;
+
+  }
+
+  if(!custom) return;
+
+  const T = viewer.THREE;
+  const group = viewer.groups.get(c.id);
+
+  if(!group) return;
+
+  const W = Number(c.width);
+  const H = Number(c.height);
+  const D = Number(c.depth);
+
+  const toe = Math.max(
+    0,Math.min(c.toeKickHeight||0,H-1)
+  );
+
+  const bodyH = H-toe;
+
+  const t = Number(
+    c.plywoodThickness||0.75
+  );
+
+  const f = c.construction==='face'
+    ? Number(c.faceFrameWidth||1.5)
+    : t;
+
+  const wood = viewerMaterial('#d4bc96');
+
+  const metal = viewerMaterial(
+    '#b9bdc0',0.8,0.25
+  );
+
+  c.compartments.forEach(p=>{
+
+    if(p.type==='drawer') return;
+
+    const a = p.interior || {};
+
+    const pw = p.w*W;
+    const ph = p.h*bodyH;
+
+    const x =
+      -W/2+(p.x+p.w/2)*W;
+
+    const top =
+      H-p.y*bodyH;
+
+    const bottom = top-ph;
+
+    const clearW = pw-2*f;
+
+    if(clearW<=1 || ph<=2) return;
+
+    /* COAT ROD */
+
+    if(a.coatRod){
+
+      const offset = Math.max(
+        1,Math.min(
+          ph-1,
+          Number(a.rodOffset)||4
+        )
+      );
+
+      const rod = new T.Mesh(
+
+        new T.CylinderGeometry(
+          0.625,0.625,clearW,24
+        ),
+
+        metal
+
+      );
+
+      rod.rotation.z = Math.PI/2;
+
+      rod.position.set(
+        x,top-offset,0
+      );
+
+      rod.castShadow = true;
+
+      rod.userData.original =
+        rod.position.clone();
+
+      rod.userData.explode =
+        new T.Vector3(0,0.5,0.5);
+
+      group.add(rod);
+
+      [-1,1].forEach(sign=>{
+
+        viewerBox(
+          group,0.5,2,2,
+          x+sign*clearW/2,
+          top-offset,0,
+          metal
+        );
+
+      });
+
+    }
+
+    /* CONCEALED PULLOUT DRAWERS */
+
+    const count = Math.max(
+      0,Math.min(
+        20,Math.floor(
+          Number(a.pullouts)||0
+        )
+      )
+    );
+
+    if(!count) return;
+
+    const bw = clearW-1.5;
+    const bd = Math.max(1,D-4);
+    const dt = 0.4375;
+
+    const bh = Math.min(
+      Number(a.pulloutHeight)||6,
+      (ph-2)/(count*1.5)
+    );
+
+    if(bw<=2*dt || bh<=0) return;
+
+    for(let i=0;i<count;i++){
+
+      const tray = new T.Group();
+
+      tray.position.set(
+        x,
+        bottom+f+bh/2+i*bh*1.5,
+        D/2-2
+      );
+
+      viewerBox(
+        tray,bw,0.25,bd,
+        0,-bh/2,-bd/2,
+        wood
+      );
+
+      [-1,1].forEach(sign=>{
+
+        viewerBox(
+          tray,dt,bh,bd,
+          sign*(bw/2-dt/2),
+          0,-bd/2,
+          wood
+        );
+
+      });
+
+      viewerBox(
+        tray,bw-2*dt,bh,dt,
+        0,0,-dt/2,
+        wood
+      );
+
+      viewerBox(
+        tray,bw-2*dt,bh,dt,
+        0,0,-bd+dt/2,
+        wood
+      );
+
+      tray.userData.sw113Type =
+        'pullout';
+
+      tray.userData.sw113Travel =
+        bd*0.85;
+
+      tray.userData.original =
+        tray.position.clone();
+
+      tray.userData.explode =
+        new T.Vector3(0,0,1.2);
+
+      group.add(tray);
+
+    }
+
+  });
+
+};
+
+/* INTERACTIVE CONTROLS */
+
+function sw113Apply(){
+
+  if(!viewer) return;
+
+  const id = document.getElementById(
+    'inspectCabinet'
+  )?.value;
+
+  const doors = Number(
+    document.getElementById(
+      'sw113Doors'
+    )?.value||0
+  )/100;
+
+  const drawers = Number(
+    document.getElementById(
+      'sw113Drawers'
+    )?.value||0
+  )/100;
+
+  const pullouts = Number(
+    document.getElementById(
+      'sw113Pullouts'
+    )?.value||0
+  )/100;
+
+  viewer.groups.forEach((group,key)=>{
+
+    const selected = !id || id===key;
+
+    group.children.forEach(part=>{
+
+      const data = part.userData;
+
+      if(!data.sw113Type) return;
+
+      if(data.sw113Type==='door'){
+
+        part.rotation.y = selected
+          ? -data.sw113Direction*
+            doors*Math.PI*0.58
+          : 0;
+
+      }
+
+      if(
+        data.sw113Type==='drawer' ||
+        data.sw113Type==='pullout'
+      ){
+
+        const amount =
+          data.sw113Type==='drawer'
+            ? drawers : pullouts;
+
+        part.position.z += selected
+          ? amount*data.sw113Travel
+          : 0;
+
+      }
+
+    });
+
+  });
+
+}
+
+/* PRESERVE EXPLODED VIEW */
+
+updateExplosion = function(){
+
+  SW113Explosion();
+  sw113Apply();
+
+};
+
+window.updateExplosion = updateExplosion;
+
+/* RESET ALL INTERIOR CONTROLS */
+
+window.sw113Reset = function(){
+
+  [
+    'sw113Doors',
+    'sw113Drawers',
+    'sw113Pullouts'
+  ].forEach(id=>{
+
+    const input =
+      document.getElementById(id);
+
+    if(input) input.value = 0;
+
+  });
+
+  updateExplosion();
+
+};
+
+/* ADD CONTROLS TO 3D VIEWER */
+
+open3DViewer = async function(){
+
+  await SW113OpenViewer();
+
+  if(!viewer) return;
+
+  const select = document.getElementById(
+    'inspectCabinet'
+  );
+
+  if(!select) return;
+
+  const panel = select.closest('.panel');
+
+  if(!panel) return;
+
+  if(document.getElementById(
+    'sw113InteriorControls'
+  )) return;
+
+  const section =
+    document.createElement('div');
+
+  section.id = 'sw113InteriorControls';
+
+  section.innerHTML = `
+
+    <h3>Interactive Cabinet Interiors</h3>
+
+    <p>
+      Select a custom cabinet above,
+      then adjust its moving components.
+    </p>
+
+    <label>Open Cabinet Doors</label>
+
+    <input
+      id="sw113Doors"
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+      oninput="updateExplosion()"
+    >
+
+    <label>Extend Exterior Drawers</label>
+
+    <input
+      id="sw113Drawers"
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+      oninput="updateExplosion()"
+    >
+
+    <label>Extend Concealed Pullouts</label>
+
+    <input
+      id="sw113Pullouts"
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+      oninput="updateExplosion()"
+    >
+
+    <button
+      class="action"
+      onclick="sw113Reset()"
+    >
+      Close All Doors and Drawers
+    </button>
+
+    <p><small>
+      Custom cabinet visualization.
+      Hardware clearances and movement
+      are conceptual.
+    </small></p>
+
+  `;
+
+  panel.appendChild(section);
+
+};
+
+window.open3DViewer = open3DViewer;
+
+/* END ALPHA 11.3 */
