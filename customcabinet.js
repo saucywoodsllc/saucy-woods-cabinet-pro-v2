@@ -61,6 +61,10 @@ const SWCustomCabinet = (() => {
       depth: d,
       toeKick: t,
       frameWidth: 1.5,
+      faceFrameWidth: 1.5,
+      faceFrameThickness: 0.75,
+      overlay: 0.75,
+      doorGap: 0.125,
       construction: 'face',
       finish: 'oak',
       compartments: [{
@@ -110,9 +114,11 @@ const SWCustomCabinet = (() => {
 
   function update(key,value){
 
-    if([
+        if([
       'width','height','depth',
-      'toeKick','frameWidth'
+      'toeKick','frameWidth',
+      'faceFrameThickness',
+      'overlay','doorGap'
     ].includes(key)){
 
       value = readMeasurement(value);
@@ -143,9 +149,13 @@ const SWCustomCabinet = (() => {
 
     }
 
-    cabinet[key] = value;
-    render();
+        cabinet[key] = value;
 
+    if(key === 'frameWidth'){
+      cabinet.faceFrameWidth = value;
+    }
+
+    render();
   }
 
   function assign(type){
@@ -746,6 +756,9 @@ if(interiorView && c.type!=='drawer'){
           ${field('Depth','depth')}
           ${field('Toe Kick','toeKick')}
           ${field('Face Frame Width','frameWidth')}
+          ${field('Face Frame Thickness','faceFrameThickness')}
+          ${field('Door & Drawer Overlay','overlay')}
+          ${field('Door Gap','doorGap')}
 
           <label>Construction</label>
 
@@ -997,9 +1010,13 @@ ${interiorControls(c)}
 
     if(!item) return;
 
-    cabinet =
-      JSON.parse(JSON.stringify(item));
+    cabinet = JSON.parse(JSON.stringify(item));
 
+cabinet.frameWidth = cabinet.frameWidth ?? cabinet.faceFrameWidth ?? 1.5;
+cabinet.faceFrameWidth = cabinet.frameWidth;
+cabinet.faceFrameThickness = cabinet.faceFrameThickness ?? 0.75;
+cabinet.overlay = cabinet.overlay ?? 0.75;
+cabinet.doorGap = cabinet.doorGap ?? 0.125;
     selected =
       cabinet.compartments[0]?.id;
 
