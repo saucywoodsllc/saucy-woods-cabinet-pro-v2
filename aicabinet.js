@@ -176,6 +176,9 @@ Use this exact schema:
   "depth": 24,
   "toeKick": 4,
   "frameWidth": 1.5,
+  "faceFrameThickness": 0.75,
+  "overlay": 0.75,
+  "doorGap": 0.125,
   "construction": "face",
   "finish": "oak",
   "compartments": [
@@ -344,8 +347,24 @@ compartment dimensions.
 
       toeKick:Number(data.toeKick ?? 4),
 
-      frameWidth:Number(
+            frameWidth:Number(
         data.frameWidth ?? 1.5
+      ),
+
+      faceFrameWidth:Number(
+        data.frameWidth ?? 1.5
+      ),
+
+      faceFrameThickness:Number(
+        data.faceFrameThickness ?? 0.75
+      ),
+
+      overlay:Number(
+        data.overlay ?? 0.75
+      ),
+
+      doorGap:Number(
+        data.doorGap ?? 0.125
       ),
 
       construction:String(
@@ -426,6 +445,30 @@ compartment dimensions.
         'Provide between 1 and 100 compartments.'
       );
 
+    }
+
+     if(
+      !Number.isFinite(cabinet.overlay) ||
+      cabinet.overlay < 0 ||
+      cabinet.overlay > 2
+    ){
+      throw new Error('Invalid overlay.');
+    }
+
+    if(
+      !Number.isFinite(cabinet.faceFrameThickness) ||
+      cabinet.faceFrameThickness <= 0 ||
+      cabinet.faceFrameThickness > 2
+    ){
+      throw new Error('Invalid face frame thickness.');
+    }
+
+    if(
+      !Number.isFinite(cabinet.doorGap) ||
+      cabinet.doorGap < 0 ||
+      cabinet.doorGap > 1
+    ){
+      throw new Error('Invalid door gap.');
     }
 
     const epsilon = 0.000001;
