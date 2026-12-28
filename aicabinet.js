@@ -249,9 +249,34 @@ before generating the final JSON.
 These are conceptual front elevation
 dimensions, not manufacturing cut sizes.
 
-Do not deduct face frame widths,
-overlay or joinery from the normalized
-compartment dimensions.
+Use the requested frameWidth, faceFrameThickness,
+overlay and doorGap values.
+
+Default values are examples only.
+
+Overall height includes the toe kick.
+Body height equals height minus toeKick.
+
+Compartment boundaries represent the centerlines
+of shared face frame rails and stiles.
+
+For face frame construction, calculate finished
+door and drawer front dimensions using the full
+frame width at outside edges and half the frame
+width at shared interior edges.
+
+Add the applicable overlay to each opening edge.
+Limit shared-edge overlay to half the frame width
+minus half the required door gap.
+
+When exact finished drawer front heights or equal
+drawer fronts are requested, reverse calculate
+the compartment dimensions to achieve those sizes.
+
+Do not simply divide the cabinet body into equal
+compartments when equal finished fronts are required.
+
+Do not deduct joinery from compartment dimensions.
     `.trim();
 
     document.getElementById(
