@@ -355,7 +355,19 @@ const SWCustomIntegration = (() => {
 
       faceFrameWidth:frame,
 
-      toeKickHeight:toe,
+faceFrameThickness:Number(
+  source.faceFrameThickness ?? activeProject.settings.faceFrameThickness ?? 0.75
+),
+
+overlay:Number(
+  source.overlay ?? activeProject.settings.overlay ?? 0.75
+),
+
+doorGap:Number(
+  source.doorGap ?? activeProject.settings.doorGap ?? 0.125
+),
+
+toeKickHeight:toe,
 
       elevation:
         source.type==='upper' ? 54 : 0,
